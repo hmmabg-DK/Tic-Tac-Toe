@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⭕ Tic Tac Toe · Ultimate Legendary</title>
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+        --bg-start: #1b2a32; --bg-end: #0f1a1f;
+        --panel-bg: #1e3b46; --panel-border: #2d5461;
+        --cell-bg: #0d1f26; --cell-shadow: #08212b; --cell-border: #2d5461;
+        --text-primary: #c2e5f2; --text-secondary: #e3f2f9;
+        --accent: #ffd966; --danger: #ff6b6b;
+        --win-bg: #2c6b4f; --win-border: #a5e0c0; --win-shadow: #0c3d2a;
+        --success: #4caf50;
+    }
+    body.light {
+        --bg-start: #e8f4f8; --bg-end: #cfe3eb;
+        --panel-bg: #fff; --panel-border: #b8d4de;
+        --cell-bg: #f8fdff; --cell-shadow: #9fbcc7; --cell-border: #b8d4de;
+        --text-primary: #1e3b46; --text-secondary: #1e3b46;
+        --accent: #f9a825; --win-bg: #a5e0c0; --win-border: #2c6b4f; --win-shadow: #0c3d2a;
+    }
+    body.theme-neon { --panel-border: #ff00ff; --cell-border: #00ffff; --text-primary: #ff00ff; --accent: #ffff00; }
+    body.theme-wood { --panel-bg: #5d4037; --cell-bg: #4e342e; --text-primary: #ffe0b2; --accent: #ffb74d; }
+    body.theme-ocean { --panel-bg: #1565c0; --cell-bg: #0d3b66; --text-primary: #e3f2fd; --accent: #4dd0e1; }
+
+    body {
+        background: linear-gradient(145deg, var(--bg-start), var(--bg-end));
+        min-height: 100vh; display: flex; justify-content: center; align-items: flex-start;
+        font-family: 'Segoe UI', Roboto, system-ui, sans-serif; padding: 1rem;
+        transition: background 0.4s; overflow-x: hidden;
+    }
+    body.theme-neon { background: linear-gradient(145deg, #0a0a1a, #1a0033); }
+
+    .game-container {
+        background: var(--panel-bg); border-radius: 2rem; padding: 1.3rem;
+        box-shadow: 0 25px 40px rgba(0,0,0,0.6), inset 0 0 0 1px var(--panel-border);
+        max-width: 660px; width: 100%; position: relative; z-index: 1;
+        margin-top: 1rem;
+    }
+    body.theme-neon .game-container { box-shadow: 0 0 40px var(--panel-border); }
+
+    h1 { text-align: center; font-weight: 400; letter-spacing: 2px; font-size: 1.5rem; color: var(--text-primary); margin-bottom: 0.5rem; }
+
+    .mini-stats { display: flex; gap: 5px; margin-bottom: 0.5rem; flex-wrap: wrap; font-size: 0.7rem; }
+    .mini-stat { flex: 1; min-width: 60px; background: rgba(0,0,0,0.2); border-radius: 0.7rem; padding: 0.35rem; text-align: center; color: var(--text-primary); }
+    .mini-stat .val { font-weight: 700; font-size: 0.9rem; }
+
+    .tabs { display: flex; gap: 4px; margin-bottom: 0.6rem; background: rgba(0,0,0,0.2); padding: 4px; border-radius: 1rem; flex-wrap: wrap; }
+    .tab { flex: 1; padding: 0.4rem; border: none; background: transparent; color: var(--text-primary); border-radius: 0.8rem; cursor: pointer; font-family: inherit; font-size: 0.72rem; font-weight: 600; opacity: 0.6; transition: all 0.2s; min-width: 55px; }
+    .tab.active { background: var(--accent); color: #1a1a1a; opacity: 1; }
+
+    .online-panel { background: rgba(0,0,0,0.25); border-radius: 1rem; padding: 0.8rem; margin-bottom: 0.7rem; display: none; }
+    .online-panel.show { display: block; }
+    .online-panel h2 { font-size: 0.9rem; color: var(--text-primary); margin-bottom: 0.6rem; text-align: center; }
+
+    .online-btn { width: 100%; padding: 0.7rem; border: none; border-radius: 0.8rem; font-size: 0.88rem; font-weight: 600; cursor: pointer; font-family: inherit; margin-bottom: 0.5rem; transition: all 0.15s; color: white; background: linear-gradient(135deg, #667eea, #764ba2); box-shadow: 0 4px 0 #4a3a6a; }
+    .online-btn:active { box-shadow: 0 1px 0 #4a3a6a; transform: translateY(3px); }
+    .online-btn.join { background: linear-gradient(135deg, #f093fb, #f5576c); box-shadow: 0 4px 0 #a63b4a; }
+    .online-btn.join:active { box-shadow: 0 1px 0 #a63b4a; }
+    .online-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .room-code-box { display: none; margin-top: 0.6rem; padding: 0.7rem; background: rgba(255,255,255,0.1); border-radius: 0.8rem; text-align: center; }
+    .room-code-box.show { display: block; }
+    .room-code-box .label { font-size: 0.75rem; color: var(--text-primary); margin-bottom: 0.3rem; }
+    .room-code { font-family: monospace; font-size: 1.5rem; font-weight: 700; color: var(--accent); letter-spacing: 3px; margin-bottom: 0.4rem; user-select: all; cursor: pointer; }
+    .copy-btn { padding: 0.4rem 0.6rem; border: none; border-radius: 0.6rem; background: var(--accent); color: #1a1a1a; font-weight: 600; cursor: pointer; font-family: inherit; font-size: 0.72rem; }
+
+    .join-input-group { display: none; gap: 0.4rem; margin-top: 0.5rem; }
+    .join-input-group.show { display: flex; }
+    .join-input-group input { flex: 1; padding: 0.6rem; border-radius: 0.6rem; border: 2px solid var(--panel-border); background: rgba(0,0,0,0.3); color: var(--text-secondary); font-family: monospace; font-size: 0.9rem; text-align: center; letter-spacing: 2px; text-transform: uppercase; }
+    .join-input-group input:focus { outline: none; border-color: var(--accent); }
+    .join-input-group button { padding: 0.6rem 0.8rem; border: none; border-radius: 0.6rem; background: var(--accent); color: #1a1a1a; font-weight: 700; cursor: pointer; font-family: inherit; }
+
+    .connection-status { text-align: center; padding: 0.5rem; margin-top: 0.5rem; border-radius: 0.6rem; font-size: 0.8rem; font-weight: 600; display: none; }
+    .connection-status.show { display: block; }
+    .connection-status.connecting { background: rgba(255,193,7,0.2); color: #ffc107; }
+    .connection-status.connected { background: rgba(76,175,80,0.2); color: var(--success); }
+    .connection-status.error { background: rgba(255,107,107,0.2); color: var(--danger); }
+
+    .qr-container { display: flex; justify-content: center; margin: 0.5rem 0; }
+    .qr-container canvas, .qr-container img { border-radius: 0.5rem; background: white; padding: 4px; }
+
+    .chat-panel { display: none; background: rgba(0,0,0,0.25); border-radius: 0.9rem; padding: 0.6rem; margin-bottom: 0.6rem; }
+    .chat-panel.show { display: block; }
+    .chat-messages { max-height: 120px; overflow-y: auto; margin-bottom: 0.4rem; background: rgba(0,0,0,0.2); border-radius: 0.6rem; padding: 0.4rem; font-size: 0.78rem; }
+    .chat-msg { padding: 0.25rem 0.4rem; margin-bottom: 0.2rem; border-radius: 0.4rem; color: var(--text-primary); word-wrap: break-word; }
+    .chat-msg.me { background: rgba(76,175,80,0.3); text-align: left; }
+    .chat-msg.them { background: rgba(255,107,107,0.3); }
+    .chat-msg.system { background: rgba(255,255,255,0.1); text-align: center; font-style: italic; opacity: 0.7; }
+    .chat-msg .name { font-weight: 700; font-size: 0.7rem; opacity: 0.85; }
+    .chat-input-group { display: flex; gap: 0.3rem; }
+    .chat-input-group input { flex: 1; padding: 0.45rem; border-radius: 0.5rem; border: 1px solid var(--panel-border); background: rgba(0,0,0,0.3); color: var(--text-secondary); font-family: inherit; font-size: 0.8rem; }
+    .chat-input-group input:focus { outline: none; border-color: var(--accent); }
+    .chat-input-group button { padding: 0.45rem 0.8rem; border: none; border-radius: 0.5rem; background: var(--accent); color: #1a1a1a; font-weight: 700; cursor: pointer; font-family: inherit; }
+
+    .scoreboard { display: flex; justify-content: space-between; gap: 5px; margin-bottom: 0.6rem; }
+    .score-box { flex: 1; background: rgba(0,0,0,0.2); border-radius: 0.9rem; padding: 0.35rem; text-align: center; color: var(--text-primary); }
+    .score-box.bump { animation: bump 0.4s ease; }
+    @keyframes bump { 50% { transform: scale(1.15); } }
+    .score-box .label { font-size: 0.65rem; opacity: 0.85; }
+    .score-box .value { font-size: 1.05rem; font-weight: 700; }
+
+    .status-area { background: rgba(0,0,0,0.2); border-radius: 2rem; padding: 0.55rem 1rem; margin-bottom: 0.6rem; text-align: center; font-size: 0.9rem; font-weight: 500; color: var(--text-secondary); min-height: 2.4rem; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+    .timer-bar { position: absolute; bottom: 0; right: 0; height: 3px; background: var(--accent); width: 100%; transform-origin: right; transition: width 0.1s linear; }
+
+    .board-wrap { position: relative; margin-bottom: 0.8rem; transition: transform 0.3s; }
+    .board-wrap.flip { transform: rotate(180deg); }
+    .board-wrap.flip .cell-content { transform: rotate(180deg); }
+    .board { display: grid; gap: 6px; position: relative; z-index: 1; }
+    .board.size-3 { grid-template-columns: repeat(3, 1fr); }
+    .board.size-4 { grid-template-columns: repeat(4, 1fr); }
+    .board.size-5 { grid-template-columns: repeat(5, 1fr); }
+
+    .cell { aspect-ratio: 1/1; background: var(--cell-bg); border-radius: 1rem; display: flex; align-items: center; justify-content: center; font-weight: 600; color: var(--text-secondary); box-shadow: 0 0 0 2px var(--cell-border), 0 5px 0 var(--cell-shadow), 0 6px 10px rgba(0,0,0,0.4); transition: all 0.12s ease; cursor: pointer; user-select: none; line-height: 1; transform: translateY(-3px); position: relative; overflow: hidden; font-size: 2.4rem; }
+    .board.size-4 .cell { font-size: 1.9rem; }
+    .board.size-5 .cell { font-size: 1.5rem; }
+    .cell-content { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; transition: transform 0.3s; }
+    .cell:hover:not(.taken):not(.disabled) { transform: translateY(-4px); filter: brightness(1.15); }
+    .cell:active:not(.taken):not(.disabled) { transform: translateY(2px); }
+    .cell.disabled { cursor: not-allowed; }
+    .cell.win-highlight { background: var(--win-bg); box-shadow: 0 0 0 3px var(--win-border), 0 5px 0 var(--win-shadow), 0 0 20px var(--win-border); animation: pulse 0.8s ease infinite alternate; }
+    @keyframes pulse { to { transform: translateY(-3px) scale(1.04); } }
+    .cell.taken { cursor: default; }
+    .cell.pop .cell-content { animation: pop 0.3s ease; }
+    @keyframes pop { 0% { transform: scale(0.3); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
+    .cell.foggy .cell-content { filter: blur(4px); opacity: 0.5; }
+    .cell.frozen { filter: grayscale(0.8) brightness(0.7); }
+    .cell.frozen::after { content: '🧊'; position: absolute; font-size: 1.3rem; opacity: 0.6; }
+    .cell.bomb { animation: bombShake 0.3s ease infinite; }
+    .cell.bomb::before { content: '💣'; position: absolute; font-size: 1.1rem; top: 2px; left: 2px; }
+    @keyframes bombShake { 0%,100% { transform: translateY(-3px) rotate(0deg); } 25% { transform: translateY(-3px) rotate(-2deg); } 75% { transform: translateY(-3px) rotate(2deg); } }
+    .cell.rainbow .cell-content { background: linear-gradient(90deg,#f00,#ff7f00,#ff0,#0f0,#00f,#4b0082,#9400d3); -webkit-background-clip: text; background-clip: text; color: transparent; animation: rainbowShift 1s linear infinite; background-size: 200% 100%; }
+    @keyframes rainbowShift { to { background-position: 200% 0; } }
+    .cell.hint-glow { box-shadow: 0 0 0 4px #ffd966, 0 0 30px #ffd966 !important; }
+
+    .cell.mark-x .cell-content { color: #ff6b6b; }
+    .cell.mark-o .cell-content { color: #4dd0e1; }
+    body.light .cell.mark-x .cell-content { color: #d32f2f; }
+    body.light .cell.mark-o .cell-content { color: #0288d1; }
+
+    .win-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; overflow: visible; }
+    .win-line { stroke: var(--win-border); stroke-width: 7; stroke-linecap: round; fill: none; filter: drop-shadow(0 0 8px var(--win-border)); stroke-dasharray: 2000; stroke-dashoffset: 2000; animation: drawLine 0.6s ease-out forwards; }
+    @keyframes drawLine { to { stroke-dashoffset: 0; } }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 0.6rem; }
+    .btn { flex: 1; background: var(--text-primary); border: none; border-radius: 1.6rem; padding: 0.45rem 0.3rem; font-size: 0.75rem; font-weight: 600; color: #12323e; cursor: pointer; transition: all 0.08s; font-family: inherit; min-width: 50px; white-space: nowrap; box-shadow: 0 3px 0 rgba(0,0,0,0.25); }
+    .btn:active:not(:disabled) { box-shadow: 0 1px 0 rgba(0,0,0,0.25); transform: translateY(2px); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn.primary { background: var(--accent); color: #1a1a1a; }
+    .btn.danger { background: #ff8a80; color: #4a0f0f; }
+    .btn.magic { background: linear-gradient(135deg, #a18cd1, #fbc2eb); color: #1a1a1a; }
+
+    .settings-panel { background: rgba(0,0,0,0.2); border-radius: 0.8rem; padding: 0.6rem; display: none; flex-direction: column; gap: 5px; color: var(--text-primary); font-size: 0.75rem; }
+    .settings-panel.show { display: flex; }
+    .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 5px; flex-wrap: wrap; }
+    .setting-row label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+    .setting-row select { background: rgba(255,255,255,0.1); color: var(--text-secondary); border: 1px solid var(--panel-border); border-radius: 0.5rem; padding: 0.22rem 0.45rem; font-family: inherit; cursor: pointer; font-size: 0.72rem; }
+    body.light .setting-row select { background: #f0f8fc; color: #1e3b46; }
+
+    .toggle-switch { position: relative; width: 36px; height: 18px; background: rgba(255,255,255,0.2); border-radius: 9px; cursor: pointer; transition: background 0.2s; flex-shrink: 0; }
+    .toggle-switch::after { content: ''; position: absolute; top: 2px; right: 2px; width: 14px; height: 14px; background: white; border-radius: 50%; transition: transform 0.2s; }
+    .toggle-switch.on { background: var(--accent); }
+    .toggle-switch.on::after { transform: translateX(-18px); }
+
+    .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-100px); background: var(--accent); color: #1a1a1a; padding: 0.6rem 1.1rem; border-radius: 2rem; font-weight: 600; box-shadow: 0 8px 20px rgba(0,0,0,0.3); z-index: 9999; opacity: 0; transition: all 0.4s cubic-bezier(0.68,-0.55,0.265,1.55); font-size: 0.8rem; max-width: 90vw; text-align: center; }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    .side-panel { position: fixed; top: 0; right: -340px; width: 320px; height: 100vh; background: var(--panel-bg); z-index: 500; padding: 1rem; box-shadow: -10px 0 30px rgba(0,0,0,0.4); transition: right 0.3s; overflow-y: auto; color: var(--text-primary); }
+    .side-panel.open { right: 0; }
+    .side-panel h2 { font-size: 1.05rem; margin-bottom: 0.7rem; text-align: center; }
+    .close-panel { position: absolute; top: 8px; left: 8px; width: 26px; height: 26px; border-radius: 50%; background: var(--danger); color: white; border: none; cursor: pointer; font-size: 0.85rem; }
+
+    .achievement { display: flex; gap: 5px; padding: 0.45rem; margin-bottom: 4px; background: rgba(0,0,0,0.2); border-radius: 0.6rem; opacity: 0.4; transition: all 0.3s; }
+    .achievement.unlocked { opacity: 1; background: var(--accent); color: #1a1a1a; }
+    .achievement .icon { font-size: 1.2rem; }
+    .achievement .info { flex: 1; }
+    .achievement .info .name { font-weight: 700; font-size: 0.75rem; }
+    .achievement .info .desc { font-size: 0.62rem; opacity: 0.85; }
+
+    .match-history-item { background: rgba(0,0,0,0.2); border-radius: 0.6rem; padding: 0.5rem; margin-bottom: 4px; font-size: 0.75rem; }
+    .match-history-item .row { display: flex; justify-content: space-between; }
+    .match-history-item .date { opacity: 0.6; font-size: 0.65rem; }
+    .match-history-item .res-won { color: #4caf50; font-weight: 700; }
+    .match-history-item .res-lost { color: #ff6b6b; font-weight: 700; }
+    .match-history-item .res-draw { color: #ffc107; font-weight: 700; }
+
+    .float-btn { position: fixed; top: 15px; width: 40px; height: 40px; border-radius: 50%; background: var(--panel-bg); border: 2px solid var(--panel-border); color: var(--text-primary); font-size: 1.1rem; cursor: pointer; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; }
+    .float-btn.left { left: 15px; }
+    .float-btn.right { right: 15px; }
+    .float-btn.right2 { right: 65px; }
+    .float-btn .badge { position: absolute; top: -3px; left: -3px; background: var(--danger); color: white; border-radius: 50%; width: 15px; height: 15px; font-size: 0.6rem; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+
+    .rain-drop { position: fixed; top: -50px; font-size: 1.6rem; z-index: 50; pointer-events: none; animation: rainFall linear forwards; }
+    @keyframes rainFall { to { transform: translateY(110vh) rotate(720deg); opacity: 0; } }
+
+    .bet-panel { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(0); background: var(--panel-bg); padding: 1rem; border-radius: 1rem; box-shadow: 0 20px 60px rgba(0,0,0,0.6); z-index: 300; min-width: 250px; transition: transform 0.3s; color: var(--text-primary); text-align: center; }
+    .bet-panel.show { transform: translate(-50%,-50%) scale(1); }
+    .bet-panel h3 { margin-bottom: 0.6rem; font-size: 0.95rem; }
+    .bet-panel .bet-options { display: flex; gap: 5px; margin-bottom: 0.6rem; flex-wrap: wrap; justify-content: center; }
+    .bet-panel .bet-option { padding: 0.4rem 0.7rem; background: rgba(255,255,255,0.1); border: 2px solid var(--panel-border); border-radius: 0.6rem; cursor: pointer; font-size: 0.8rem; font-weight: 600; transition: all 0.15s; }
+    .bet-panel .bet-option:hover, .bet-panel .bet-option.selected { background: var(--accent); color: #1a1a1a; }
+    .bet-panel .bet-info { font-size: 0.75rem; opacity: 0.85; margin-bottom: 0.5rem; }
+
+    .replay-panel { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 600; display: none; align-items: center; justify-content: center; padding: 1rem; }
+    .replay-panel.show { display: flex; }
+    .replay-content { background: var(--panel-bg); padding: 1rem; border-radius: 1rem; max-width: 400px; width: 100%; color: var(--text-primary); text-align: center; }
+    .replay-board { display: grid; gap: 5px; margin: 0.6rem 0; }
+    .replay-cell { aspect-ratio: 1/1; background: var(--cell-bg); border-radius: 0.7rem; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: 600; color: var(--text-secondary); }
+    .replay-cell.x { color: #ff6b6b; }
+    .replay-cell.o { color: #4dd0e1; }
+
+    .puzzle-panel { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 600; display: none; align-items: center; justify-content: center; padding: 1rem; }
+    .puzzle-panel.show { display: flex; }
+    .puzzle-content { background: var(--panel-bg); padding: 1rem; border-radius: 1rem; max-width: 400px; width: 100%; color: var(--text-primary); }
+    .puzzle-content h3 { text-align: center; margin-bottom: 0.5rem; font-size: 1rem; }
+    .puzzle-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 5px; margin: 0.6rem 0; }
+    .puzzle-cell { aspect-ratio: 1/1; background: var(--cell-bg); border-radius: 0.7rem; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; font-weight: 600; }
+    .puzzle-cell.x { color: #ff6b6b; }
+    .puzzle-cell.o { color: #4dd0e1; }
+    .puzzle-cell.empty { cursor: pointer; transition: all 0.15s; }
+    .puzzle-cell.empty:hover { background: rgba(255,255,255,0.1); }
+    .puzzle-cell.selected { background: var(--accent); color: #1a1a1a; }
+
+    @media (max-width: 480px) {
+        .game-container { padding: 0.9rem; margin-top: 0.5rem; }
+        .board { gap: 4px; }
+        .cell { font-size: 2rem; border-radius: 0.8rem; }
+        .board.size-4 .cell { font-size: 1.5rem; }
+        .board.size-5 .cell { font-size: 1.2rem; }
+        h1 { font-size: 1.1rem; }
+        .btn { font-size: 0.68rem; padding: 0.35rem 0.2rem; min-width: 42px; }
+        .mini-stat { min-width: 50px; font-size: 0.62rem; }
+        .side-panel { width: 280px; }
+    }
+</style>
+</head>
+<body class="theme-classic">
+
+<button class="float-btn left" id="themeToggle" title="الوضع">🌙</button>
+<button class="float-btn right2" id="historyBtn" title="سجل المباريات">📜</button>
+<button class="float-btn right" id="achievementsBtn" title="الإنجازات">🏆<span class="badge" id="achBadge" style="display:none;">0</span></button>
+
+<div class="toast" id="toast"></div>
+
+<div class="side-panel" id="achievementsPanel">
+    <button class="close-panel" id="closeAchievements">×</button>
+    <h2>🏆 الإنجازات</h2>
+    <div id="achievementsList"></div>
+</div>
+
+<div class="side-panel" id="historyPanel">
+    <button class="close-panel" id="closeHistory">×</button>
+    <h2>📜 سجل المباريات</h2>
+    <div id="historyList"></div>
+</div>
+
+<div class="game-container">
+    <h1>⭕ TIC TAC TOE · Ultimate</h1>
+
+    <div class="mini-stats">
+        <div class="mini-stat"><div class="val" id="statStreak">0</div><div>🔥 سلسلة</div></div>
+        <div class="mini-stat"><div class="val" id="statBest">0</div><div>⭐ أفضل</div></div>
+        <div class="mini-stat"><div class="val" id="statGames">0</div><div>🎮 ألعاب</div></div>
+        <div class="mini-stat"><div class="val" id="statCoins">0</div><div>💰 عملات</div></div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab active" data-tab="pvp">👥 محلي</button>
+        <button class="tab" data-tab="pvc">🤖 كمبيوتر</button>
+        <button class="tab" data-tab="online">🌐 أونلاين</button>
+        <button class="tab" data-tab="puzzle">🧩 ألغاز</button>
+        <button class="tab" data-tab="daily">📅 يومي</button>
+    </div>
+
+    <div class="online-panel" id="onlinePanel">
+        <h2>🌐 اللعب مع صديق</h2>
+        <button class="online-btn" id="createRoomBtn">🎮 إنشاء غرفة</button>
+        <div class="room-code-box" id="roomCodeBox">
+            <div class="label">شارك هذا الكود مع صديقك:</div>
+            <div class="room-code" id="roomCode" onclick="selectText(this)">------</div>
+
+            <!-- QR محسّن -->
+            <div class="qr-container" id="qrContainer"></div>
+            <div id="qrUrl" style="font-size:0.62rem; word-break:break-all; opacity:0.7; margin:0.3rem 0;"></div>
+            <div style="display:flex; gap:4px; justify-content:center; margin-top:0.4rem; flex-wrap:wrap;">
+                <button class="copy-btn" id="copyCodeBtn">📋 نسخ الكود</button>
+                <button class="copy-btn" id="copyLinkBtn">🔗 نسخ الرابط</button>
+                <button class="copy-btn" id="downloadQrBtn">💾 تحميل QR</button>
+            </div>
+        </div>
+        <button class="online-btn join" id="joinRoomBtn">🚪 الانضمام لغرفة</button>
+        <div class="join-input-group" id="joinInputGroup">
+            <input type="text" id="joinCodeInput" placeholder="كود الغرفة" maxlength="6">
+            <button id="connectBtn">اتصال</button>
+        </div>
+        <div class="connection-status" id="connectionStatus"></div>
+    </div>
+
+    <div class="chat-panel" id="chatPanel">
+        <div class="chat-messages" id="chatMessages"></div>
+        <div class="chat-input-group">
+            <input type="text" id="chatInput" placeholder="اكتب رسالة..." maxlength="200">
+            <button id="chatSendBtn">إرسال</button>
+        </div>
+    </div>
+
+    <div class="scoreboard">
+        <div class="score-box" id="scoreBoxX"><div class="label">X</div><div class="value" id="scoreX">0</div></div>
+        <div class="score-box" id="scoreBoxDraw"><div class="label">🤝</div><div class="value" id="scoreDraw">0</div></div>
+        <div class="score-box" id="scoreBoxO"><div class="label">O</div><div class="value" id="scoreO">0</div></div>
+    </div>
+
+    <div class="status-area" id="statusMessage">
+        <span id="statusText">دور اللاعب X</span>
+        <div class="timer-bar" id="timerBar" style="display:none;"></div>
+    </div>
+
+    <div class="board-wrap" id="boardWrap">
+        <div class="board size-3" id="board"></div>
+        <svg class="win-svg" id="winSvg" viewBox="0 0 300 300" preserveAspectRatio="none"></svg>
+    </div>
+
+    <div class="controls">
+        <button class="btn primary" id="resetButton">🔄 جديد</button>
+        <button class="btn" id="undoButton" disabled>↩️</button>
+        <button class="btn" id="redoButton" disabled>↪️</button>
+        <button class="btn magic" id="hintButton" title="تلميح">🔮</button>
+        <button class="btn" id="replayButton" title="إعادة">🎬</button>
+        <button class="btn" id="exportButton" title="صورة">🖼️</button>
+        <button class="btn danger" id="leaveBtn" style="display:none;">🚪</button>
+    </div>
+
+    <div class="settings-panel show" id="settingsPanel">
+        <div class="setting-row" id="difficultyRow" style="display:none;">
+            <span>🎯 الصعوبة:</span>
+            <select id="difficulty">
+                <option value="easy">سهل</option>
+                <option value="medium" selected>متوسط</option>
+                <option value="hard">صعب</option>
+            </select>
+        </div>
+        <div class="setting-row">
+            <span>📏 الحجم:</span>
+            <select id="boardSize">
+                <option value="3" selected>3×3</option>
+                <option value="4">4×4</option>
+                <option value="5">5×5</option>
+            </select>
+        </div>
+        <div class="setting-row">
+            <span>🎮 الفوضى:</span>
+            <select id="chaosMode">
+                <option value="none">بدون</option>
+                <option value="rain">🌧️ مطر</option>
+                <option value="fog">🕵️ ضباب</option>
+                <option value="ice">🧊 تجمد</option>
+                <option value="bomb">💣 قنبلة</option>
+                <option value="flip">🌀 انعكاس</option>
+                <option value="rainbow">🌈 قوس قزح</option>
+                <option value="speed">⏱️ سرعة</option>
+            </select>
+        </div>
+        <div class="setting-row">
+            <span>💰 رهان:</span>
+            <button class="btn" id="betButton" style="flex:0; padding:0.3rem 0.6rem; font-size:0.7rem;">ضع رهانك</button>
+        </div>
+        <div class="setting-row">
+            <span>🔊 الصوت:</span>
+            <div class="toggle-switch on" id="soundToggle"></div>
+        </div>
+        <div class="setting-row">
+            <span>🎵 موسيقى:</span>
+            <div class="toggle-switch" id="musicToggle"></div>
+        </div>
+        <div class="setting-row">
+            <span>🎨 الثيم:</span>
+            <select id="themeSelect">
+                <option value="classic">كلاسيكي</option>
+                <option value="neon">نيون</option>
+                <option value="wood">خشبي</option>
+                <option value="ocean">محيطي</option>
+            </select>
+        </div>
+        <div class="setting-row">
+            <span>📤 مشاركة:</span>
+            <button class="btn" id="shareButton" style="flex:0; padding:0.3rem 0.6rem; font-size:0.7rem;">نسخ</button>
+        </div>
+    </div>
+</div>
+
+<div class="bet-panel" id="betPanel">
+    <h3>💰 ضع رهانك</h3>
+    <div class="bet-info">رصيدك: <span id="betBalance">0</span> عملة</div>
+    <div class="bet-options" id="betOptions">
+        <div class="bet-option" data-bet="1">1</div>
+        <div class="bet-option" data-bet="5">5</div>
+        <div class="bet-option" data-bet="10">10</div>
+        <div class="bet-option" data-bet="25">25</div>
+    </div>
+    <div class="bet-info" id="betStatus">اختر مبلغ الرهان</div>
+    <button class="btn primary" id="confirmBet" style="margin-top:0.4rem;">تأكيد</button>
+</div>
+
+<div class="replay-panel" id="replayPanel">
+    <div class="replay-content">
+        <h3>🎬 إعادة اللعبة</h3>
+        <div class="replay-board" id="replayBoard"></div>
+        <div class="bet-info" id="replayInfo">الحركة 0 / 0</div>
+        <div style="display:flex; gap:5px;">
+            <button class="btn" id="replayPrev">◀</button>
+            <button class="btn primary" id="replayPlay">▶</button>
+            <button class="btn" id="replayNext">▶|</button>
+        </div>
+        <button class="btn danger" id="closeReplay" style="margin-top:0.5rem;">إغلاق</button>
+    </div>
+</div>
+
+<div class="puzzle-panel" id="puzzlePanel">
+    <div class="puzzle-content">
+        <h3 id="puzzleTitle">🧩 لغز</h3>
+        <p id="puzzleDesc" style="font-size:0.8rem; text-align:center; margin-bottom:0.4rem;"></p>
+        <div class="puzzle-grid" id="puzzleGrid"></div>
+        <div id="puzzleStatus" style="text-align:center; font-size:0.8rem; margin-bottom:0.4rem;"></div>
+        <div style="display:flex; gap:5px;">
+            <button class="btn" id="puzzleReset">🔄</button>
+            <button class="btn primary" id="puzzleNext">التالي ▶</button>
+            <button class="btn danger" id="closePuzzle">إغلاق</button>
+        </div>
+    </div>
+</div>
+
+<canvas id="exportCanvas" width="600" height="700" style="display:none;"></canvas>
+
+<script>
+(function(){
+'use strict';
+
+// ========== الحالة ==========
+let size = 3;
+let board = [];
+let currentPlayer = 'X';
+let humanPlayer = 'X';
+let gameActive = true;
+let winnerInfo = null;
+let moveHistory = [];
+let redoStack = [];
+let gameMode = 'pvp';
+let difficulty = 'medium';
+let soundEnabled = true;
+let musicEnabled = false;
+let chaosMode = 'none';
+let isComputerThinking = false;
+let flipState = false;
+let moveCount = 0;
+let frozenCells = new Set();
+let bombCell = null;
+let bombCountdown = 0;
+let timerInterval = null;
+let timeLeft = 10;
+const MAX_TIME = 10;
+
+// أونلاين
+let peer = null;
+let conn = null;
+let roomCode = '';
+let connected = false;
+let myOnlineSymbol = null;
+let isOnlineHost = false;
+
+// النتائج
+let scores = { X: 0, O: 0, draw: 0 };
+let stats = { streak: 0, bestStreak: 0, totalGames: 0, totalMoves: 0 };
+let coins = 100;
+let currentBet = 0;
+let matchHistory = [];
+
+const achievements = [
+    { id: 'first_win', icon: '🥇', name: 'الفوز الأول', desc: 'اربح أول لعبة', unlocked: false },
+    { id: 'streak_3', icon: '🔥', name: 'سلسلة نار', desc: 'اربح 3 مباريات متتالية', unlocked: false },
+    { id: 'streak_5', icon: '💥', name: 'لا يُهزم', desc: 'اربح 5 مباريات متتالية', unlocked: false },
+    { id: 'beat_hard', icon: '🧠', name: 'عبقري', desc: 'اهزم الكمبيوتر الصعب', unlocked: false },
+    { id: 'perfect_win', icon: '✨', name: 'فوز مثالي', desc: 'اربح بأقل من 5 حركات', unlocked: false },
+    { id: 'survive_bomb', icon: '💣', name: 'خبير المتفجرات', desc: 'افز في وضع القنبلة', unlocked: false },
+    { id: 'survive_fog', icon: '🕵️', name: 'عين الصقر', desc: 'افز في وضع الضباب', unlocked: false },
+    { id: 'survive_flip', icon: '🌀', name: 'مقاوم الدوار', desc: 'افز في وضع الانعكاس', unlocked: false },
+    { id: 'chaos_master', icon: '🎪', name: 'سيد الفوضى', desc: 'اربح في 3 أوضاع', unlocked: false },
+    { id: 'games_10', icon: '🎮', name: 'مدمن', desc: 'العب 10 ألعاب', unlocked: false },
+    { id: 'games_50', icon: '🏅', name: 'محترف', desc: 'العب 50 لعبة', unlocked: false },
+    { id: 'hint_used', icon: '🔮', name: 'مستشير', desc: 'استخدم التلميح', unlocked: false },
+    { id: 'big_board', icon: '📏', name: 'عملاق', desc: 'افز على 5×5', unlocked: false },
+    { id: 'puzzle_solver', icon: '🧩', name: 'حلال', desc: 'حل 3 ألغاز', unlocked: false },
+    { id: 'daily_done', icon: '📅', name: 'ملتزم', desc: 'أكمل التحدي اليومي', unlocked: false },
+    { id: 'bettor', icon: '💰', name: 'مقامر', desc: 'اربح رهاناً', unlocked: false },
+    { id: 'online_win', icon: '🌐', name: 'أونلاين', desc: 'افز في مباراة أونلاين', unlocked: false },
+    { id: 'chatty', icon: '💬', name: 'ثرثار', desc: 'أرسل 10 رسائل دردشة', unlocked: false }
+];
+
+let chaosWins = new Set();
+let puzzlesSolved = 0;
+let chatCount = 0;
+
+const $ = id => document.getElementById(id);
+const statusText = $('statusText');
+const timerBar = $('timerBar');
+const boardEl = $('board');
+const boardWrap = $('boardWrap');
+const winSvg = $('winSvg');
+const resetBtn = $('resetButton');
+const undoBtn = $('undoButton');
+const redoBtn = $('redoButton');
+const hintBtn = $('hintButton');
+const replayBtn = $('replayButton');
+const exportBtn = $('exportButton');
+const leaveBtn = $('leaveBtn');
+const difficultyRow = $('difficultyRow');
+const difficultySelect = $('difficulty');
+const boardSizeSelect = $('boardSize');
+const chaosSelect = $('chaosMode');
+const soundToggleEl = $('soundToggle');
+const musicToggleEl = $('musicToggle');
+const themeSelect = $('themeSelect');
+const themeToggleBtn = $('themeToggle');
+const shareBtn = $('shareButton');
+const betButton = $('betButton');
+const toast = $('toast');
+const achievementsBtn = $('achievementsBtn');
+const achievementsPanel = $('achievementsPanel');
+const achievementsList = $('achievementsList');
+const achBadge = $('achBadge');
+const historyBtn = $('historyBtn');
+const historyPanel = $('historyPanel');
+const historyList = $('historyList');
+const exportCanvas = $('exportCanvas');
+const onlinePanel = $('onlinePanel');
+const chatPanel = $('chatPanel');
+const chatMessages = $('chatMessages');
+const chatInput = $('chatInput');
+
+const scoreBoxes = { X: $('scoreBoxX'), O: $('scoreBoxO'), draw: $('scoreBoxDraw') };
+const scoreEls = { X: $('scoreX'), O: $('scoreO'), draw: $('scoreDraw') };
+const statEls = { streak: $('statStreak'), best: $('statBest'), games: $('statGames'), coins: $('statCoins') };
+
+let winPatterns = [];
+
+function generateWinPatterns(n) {
+    const patterns = [];
+    for (let r = 0; r < n; r++) {
+        const row = [];
+        for (let c = 0; c < n; c++) row.push(r*n + c);
+        patterns.push(row);
+    }
+    for (let c = 0; c < n; c++) {
+        const col = [];
+        for (let r = 0; r < n; r++) col.push(r*n + c);
+        patterns.push(col);
+    }
+    const d1 = [], d2 = [];
+    for (let i = 0; i < n; i++) { d1.push(i*n + i); d2.push(i*n + (n-1-i)); }
+    patterns.push(d1); patterns.push(d2);
+    return patterns;
+}
+
+// ========== الصوت ==========
+let audioCtx = null;
+let musicTimer = null;
+
+function initAudio() {
+    if (!audioCtx) {
+        try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){}
+    }
+}
+
+function playTone(freq, dur, type='sine', vol=0.1, when=0) {
+    if (!soundEnabled || !audioCtx) return;
+    try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type; osc.frequency.value = freq;
+        const t = audioCtx.currentTime + when;
+        gain.gain.setValueAtTime(vol, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(t); osc.stop(t + dur);
+    } catch(e){}
+}
+
+const sounds = {
+    click: () => { initAudio(); playTone(600, 0.08, 'triangle', 0.1); },
+    win: () => { initAudio(); playTone(523,0.15,'sine',0.13,0); playTone(659,0.15,'sine',0.13,0.12); playTone(784,0.3,'sine',0.13,0.24); playTone(1046,0.4,'sine',0.11,0.4); },
+    draw: () => { initAudio(); playTone(400,0.2,'sine',0.09,0); playTone(300,0.3,'sine',0.09,0.18); },
+    error: () => { initAudio(); playTone(200, 0.15, 'sawtooth', 0.07); },
+    hint: () => { initAudio(); playTone(800,0.1,'sine',0.1,0); playTone(1200,0.15,'sine',0.1,0.1); },
+    achievement: () => { initAudio(); playTone(784,0.12,'sine',0.12,0); playTone(988,0.12,'sine',0.12,0.1); playTone(1175,0.25,'sine',0.12,0.2); },
+    bomb: () => { initAudio(); playTone(100, 0.4, 'sawtooth', 0.15); },
+    freeze: () => { initAudio(); playTone(1500,0.15,'sine',0.08); playTone(1000,0.15,'sine',0.08,0.1); },
+    coin: () => { initAudio(); playTone(1318,0.1,'sine',0.1,0); playTone(1760,0.15,'sine',0.1,0.08); },
+    chat: () => { initAudio(); playTone(900, 0.06, 'sine', 0.08); }
+};
+
+function startMusic() {
+    if (!audioCtx || !musicEnabled) return;
+    const notes = [261.63, 329.63, 392.00, 329.63, 261.63, 392.00];
+    let i = 0;
+    const playNext = () => {
+        if (!musicEnabled) return;
+        try {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine'; osc.frequency.value = notes[i % notes.length] / 2;
+            gain.gain.setValueAtTime(0.025, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.8);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.8);
+            i++;
+        } catch(e){}
+        musicTimer = setTimeout(playNext, 900);
+    };
+    playNext();
+}
+function stopMusic() { if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; } }
+
+// ========== أدوات ==========
+function getIndex(r, c) { return r * size + c; }
+
+function showToast(msg, dur = 1800) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toast.classList.remove('show'), dur);
+}
+
+function selectText(el) {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+}
+
+function genRoomCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = '';
+    for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    return code;
+}
+
+function save() {
+    try {
+        localStorage.setItem('ttt_ultimate', JSON.stringify({
+            scores, stats, coins, matchHistory: matchHistory.slice(0, 50),
+            achievements: achievements.map(a => a.unlocked),
+            chaosWins: Array.from(chaosWins), puzzlesSolved
+        }));
+    } catch(e){}
+}
+
+function load() {
+    try {
+        const d = localStorage.getItem('ttt_ultimate');
+        if (!d) return;
+        const p = JSON.parse(d);
+        if (p.scores) scores = Object.assign(scores, p.scores);
+        if (p.stats) stats = Object.assign(stats, p.stats);
+        if (typeof p.coins === 'number') coins = p.coins;
+        if (Array.isArray(p.matchHistory)) matchHistory = p.matchHistory;
+        if (p.achievements && Array.isArray(p.achievements)) {
+            p.achievements.forEach((u, i) => { if (achievements[i]) achievements[i].unlocked = u; });
+        }
+        if (p.chaosWins) chaosWins = new Set(p.chaosWins);
+        if (p.puzzlesSolved) puzzlesSolved = p.puzzlesSolved;
+    } catch(e){}
+}
+
+function renderAchievements() {
+    achievementsList.innerHTML = '';
+    let count = 0;
+    achievements.forEach(a => {
+        if (a.unlocked) count++;
+        const div = document.createElement('div');
+        div.className = 'achievement' + (a.unlocked ? ' unlocked' : '');
+        div.innerHTML = `<div class="icon">${a.icon}</div><div class="info"><div class="name">${a.name}</div><div class="desc">${a.desc}</div></div>`;
+        achievementsList.appendChild(div);
+    });
+    if (count > 0) { achBadge.style.display = 'flex'; achBadge.textContent = count; }
+    else achBadge.style.display = 'none';
+}
+
+function unlockAchievement(id) {
+    const a = achievements.find(x => x.id === id);
+    if (!a || a.unlocked) return;
+    a.unlocked = true;
+    renderAchievements();
+    sounds.achievement();
+    coins += 5;
+    showToast(`🏆 إنجاز: ${a.name}! +5 💰`, 2500);
+    updateStats();
+    save();
+}
+
+function updateStats() {
+    statEls.streak.textContent = stats.streak;
+    statEls.best.textContent = stats.bestStreak;
+    statEls.games.textContent = stats.totalGames;
+    statEls.coins.textContent = coins;
+    scoreEls.X.textContent = scores.X;
+    scoreEls.O.textContent = scores.O;
+    scoreEls.draw.textContent = scores.draw;
+    $('betBalance').textContent = coins;
+}
+
+function addMatchToHistory(winner, mode, boardSize, chaos) {
+    matchHistory.unshift({
+        winner, mode, boardSize, chaos,
+        date: new Date().toISOString(),
+        moves: moveHistory.length
+    });
+    if (matchHistory.length > 50) matchHistory.pop();
+    renderHistory();
+    save();
+}
+
+function renderHistory() {
+    historyList.innerHTML = '';
+    if (matchHistory.length === 0) {
+        historyList.innerHTML = '<div style="text-align:center; opacity:0.6; padding:1rem;">لا مباريات بعد</div>';
+        return;
+    }
+    matchHistory.forEach(m => {
+        const div = document.createElement('div');
+        div.className = 'match-history-item';
+        let resClass, resText;
+        if (m.winner === 'draw') { resClass = 'res-draw'; resText = 'تعادل 🤝'; }
+        else if (m.winner === 'X' || m.winner === 'O') { resClass = 'res-won'; resText = `${m.winner} فاز 🏆`; }
+        else { resClass = 'res-lost'; resText = m.winner; }
+        const date = new Date(m.date);
+        const dateStr = `${date.getDate()}/${date.getMonth()+1} ${date.getHours()}:${String(date.getMinutes()).padStart(2,'0')}`;
+        div.innerHTML = `
+            <div class="row"><span class="${resClass}">${resText}</span><span class="date">${dateStr}</span></div>
+            <div class="row"><span>${m.mode} · ${m.boardSize}×${m.boardSize}</span><span>${m.moves} حركة</span></div>
+        `;
+        historyList.appendChild(div);
+    });
+}
+
+function buildBoard() {
+    boardEl.className = 'board size-' + size;
+    boardEl.innerHTML = '';
+    winPatterns = generateWinPatterns(size);
+    board = [];
+    for (let r = 0; r < size; r++) {
+        const row = [];
+        for (let c = 0; c < size; c++) row.push('');
+        board.push(row);
+    }
+    for (let i = 0; i < size*size; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.setAttribute('data-index', i);
+        cell.setAttribute('tabindex', '0');
+        cell.innerHTML = '<div class="cell-content"></div>';
+        boardEl.appendChild(cell);
+    }
+    winSvg.setAttribute('viewBox', `0 0 ${size*100} ${size*100}`);
+}
+
+function renderBoard(animIdx = null) {
+    const cells = boardEl.querySelectorAll('.cell');
+    for (let i = 0; i < size*size; i++) {
+        const r = Math.floor(i/size), c = i%size;
+        const val = board[r][c];
+        if (!cells[i]) continue;
+        const content = cells[i].querySelector('.cell-content');
+        content.textContent = val;
+        cells[i].classList.toggle('taken', val !== '');
+        cells[i].classList.remove('mark-x','mark-o','frozen','bomb','rainbow','foggy','hint-glow','disabled');
+        if (val === 'X') cells[i].classList.add('mark-x');
+        if (val === 'O') cells[i].classList.add('mark-o');
+        if (frozenCells.has(i)) cells[i].classList.add('frozen');
+        if (bombCell === i) cells[i].classList.add('bomb');
+        if (chaosMode === 'rainbow' && val) cells[i].classList.add('rainbow');
+        if (chaosMode === 'fog' && val && moveCount > 3) {
+            const seed = (i * 7 + moveCount * 3) % 10;
+            if (seed < 3) cells[i].classList.add('foggy');
+        }
+    }
+    cells.forEach(c => c.classList.remove('win-highlight'));
+    winSvg.innerHTML = '';
+    if (winnerInfo && winnerInfo.line) {
+        winnerInfo.line.forEach(idx => cells[idx] && cells[idx].classList.add('win-highlight'));
+        drawWinLine(winnerInfo.line);
+    }
+    if (animIdx !== null && animIdx >= 0 && cells[animIdx]) {
+        cells[animIdx].classList.add('pop');
+        setTimeout(() => cells[animIdx] && cells[animIdx].classList.remove('pop'), 320);
+    }
+    const myTurn = isMyTurn();
+    for (let i = 0; i < size*size; i++) {
+        const r = Math.floor(i/size), c = i%size;
+        const isEmpty = board[r][c] === '';
+        if (!myTurn || !isEmpty) cells[i].classList.add('disabled');
+    }
+}
+
+function isMyTurn() {
+    if (!gameActive) return false;
+    if (gameMode === 'online') return connected && currentPlayer === myOnlineSymbol;
+    if (gameMode === 'pvc') return currentPlayer === humanPlayer;
+    return true;
+}
+
+function drawWinLine(line) {
+    const n = size;
+    const pos = line.map(idx => ({ x: (idx%n)*100 + 50, y: Math.floor(idx/n)*100 + 50 }));
+    const start = pos[0], end = pos[pos.length-1];
+    const dx = end.x - start.x, dy = end.y - start.y;
+    const len = Math.sqrt(dx*dx+dy*dy) || 1;
+    const ext = 25;
+    const el = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    el.setAttribute('x1', start.x - (dx/len)*ext);
+    el.setAttribute('y1', start.y - (dy/len)*ext);
+    el.setAttribute('x2', end.x + (dx/len)*ext);
+    el.setAttribute('y2', end.y + (dy/len)*ext);
+    el.setAttribute('class', 'win-line');
+    winSvg.appendChild(el);
+}
+
+function updateStatus() {
+    if (!gameActive) {
+        if (winnerInfo) {
+            if (winnerInfo.winner === 'draw') statusText.textContent = '🤝 تعادل!';
+            else if (gameMode === 'online') statusText.textContent = winnerInfo.winner === myOnlineSymbol ? `🏆 أنت فزت! (${myOnlineSymbol})` : `😢 الخصم فاز (${winnerInfo.winner})`;
+            else statusText.textContent = `🏆 اللاعب ${winnerInfo.winner} فاز!`;
+        }
+        timerBar.style.display = 'none';
+        return;
+    }
+    if (gameMode === 'online') {
+        if (!connected) statusText.textContent = 'اختر طريقة اللعب';
+        else if (currentPlayer === myOnlineSymbol) statusText.textContent = `دورك أنت (${myOnlineSymbol}) ✋`;
+        else statusText.textContent = `دور الخصم (${currentPlayer}) ⏳`;
+    } else if (gameMode === 'pvc' && currentPlayer !== humanPlayer) {
+        statusText.textContent = '🤖 الكمبيوتر يفكر...';
+    } else {
+        statusText.textContent = `دور اللاعب ${currentPlayer}`;
+    }
+    timerBar.style.display = chaosMode === 'speed' ? 'block' : 'none';
+}
+
+function updateUndoRedo() {
+    undoBtn.disabled = moveHistory.length === 0 || gameMode === 'online';
+    redoBtn.disabled = redoStack.length === 0 || gameMode === 'online';
+    hintBtn.disabled = !gameActive || gameMode === 'online';
+}
+
+function checkState(b) {
+    const bb = b || board;
+    for (let pattern of winPatterns) {
+        const first = bb[Math.floor(pattern[0]/size)][pattern[0]%size];
+        if (!first) continue;
+        if (pattern.every(idx => bb[Math.floor(idx/size)][idx%size] === first)) {
+            return { winner: first, line: pattern };
+        }
+    }
+    const isFull = bb.every(row => row.every(v => v !== ''));
+    if (isFull) return { winner: 'draw', line: null };
+    return null;
+}
+
+function endGame() {
+    if (!winnerInfo) return;
+    stats.totalGames++;
+    if (winnerInfo.winner === 'draw') {
+        scores.draw++; sounds.draw(); stats.streak = 0;
+        if (currentBet > 0) { coins += currentBet; showToast(`🤝 تعادل! استرداد ${currentBet} 💰`); currentBet = 0; }
+    } else {
+        scores[winnerInfo.winner]++; sounds.win();
+        let humanWon = false;
+        if (gameMode === 'online') humanWon = winnerInfo.winner === myOnlineSymbol;
+        else if (gameMode === 'pvc') humanWon = winnerInfo.winner === humanPlayer;
+        else humanWon = true;
+        if (humanWon) {
+            stats.streak++;
+            if (stats.streak > stats.bestStreak) stats.bestStreak = stats.streak;
+            if (stats.streak >= 3) unlockAchievement('streak_3');
+            if (stats.streak >= 5) unlockAchievement('streak_5');
+            unlockAchievement('first_win');
+            if (gameMode === 'pvc' && difficulty === 'hard') unlockAchievement('beat_hard');
+            if (moveHistory.length <= 5 && size === 3) unlockAchievement('perfect_win');
+            if (size === 5) unlockAchievement('big_board');
+            if (chaosMode === 'bomb') { chaosWins.add('bomb'); unlockAchievement('survive_bomb'); }
+            if (chaosMode === 'fog') { chaosWins.add('fog'); unlockAchievement('survive_fog'); }
+            if (chaosMode === 'flip') { chaosWins.add('flip'); unlockAchievement('survive_flip'); }
+            if (chaosWins.size >= 3) unlockAchievement('chaos_master');
+            if (gameMode === 'online') unlockAchievement('online_win');
+            if (currentBet > 0) { coins += currentBet * 2; sounds.coin(); showToast(`🏆 ربحت ${currentBet*2} 💰!`, 2500); unlockAchievement('bettor'); currentBet = 0; }
+        } else {
+            stats.streak = 0;
+            if (currentBet > 0) { showToast(`😢 خسرت الرهان (${currentBet} 💰)`, 2000); currentBet = 0; }
+        }
+    }
+    if (stats.totalGames >= 10) unlockAchievement('games_10');
+    if (stats.totalGames >= 50) unlockAchievement('games_50');
+    const key = winnerInfo.winner === 'draw' ? 'draw' : winnerInfo.winner;
+    if (scoreBoxes[key]) { scoreBoxes[key].classList.add('bump'); setTimeout(() => scoreBoxes[key].classList.remove('bump'), 400); }
+    addMatchToHistory(winnerInfo.winner, gameMode, size, chaosMode);
+    updateStats(); save(); updateUndoRedo(); stopTimer();
+}
+
+function makeMove(r, c, skipSend = false) {
+    if (!gameActive) return false;
+    if (board[r][c] !== '') return false;
+    if (frozenCells.has(getIndex(r,c))) return false;
+    if (bombCell === getIndex(r,c)) return false;
+    board[r][c] = currentPlayer;
+    moveHistory.push({ row: r, col: c, player: currentPlayer });
+    redoStack = [];
+    moveCount++;
+    stats.totalMoves++;
+    const result = checkState();
+    if (result) { winnerInfo = result; gameActive = false; }
+    else { currentPlayer = currentPlayer === 'X' ? 'O' : 'X'; applyChaosEffects(r, c); }
+    renderBoard(getIndex(r, c));
+    updateStatus(); updateUndoRedo(); stopTimer();
+    if (gameActive && chaosMode === 'speed') startTimer();
+    if (!gameActive) endGame();
+    if (gameMode === 'online' && !skipSend && conn && conn.open) {
+        conn.send({ type: 'move', r, c, board, currentPlayer, winnerInfo, gameActive, moveCount, frozenCells: Array.from(frozenCells), bombCell, bombCountdown, player: moveHistory[moveHistory.length-1].player });
+    }
+    return true;
+}
+
+function applyChaosEffects(r, c) {
+    if (chaosMode === 'flip' && moveCount % 3 === 0) {
+        flipState = !flipState; boardWrap.classList.toggle('flip', flipState); showToast('🌀 انعكاس!');
+    }
+    if (chaosMode === 'ice' && moveCount >= 2 && moveCount % 4 === 0) {
+        const empties = [];
+        for (let i = 0; i < size*size; i++) if (!board[Math.floor(i/size)][i%size] && !frozenCells.has(i)) empties.push(i);
+        if (empties.length > 0) { frozenCells.add(empties[Math.floor(Math.random() * empties.length)]); sounds.freeze(); showToast('🧊 خلية تجمدت!'); }
+    }
+    if (chaosMode === 'bomb') {
+        if (bombCell !== null) {
+            bombCountdown--;
+            if (bombCountdown <= 0) {
+                const br = Math.floor(bombCell/size), bc = bombCell%size;
+                if (board[br][bc]) { board[br][bc] = ''; moveHistory = moveHistory.filter(m => !(m.row === br && m.col === bc)); }
+                sounds.bomb(); showToast('💣 انفجار!'); bombCell = null;
+            }
+        }
+        if (bombCell === null && moveCount % 3 === 0) {
+            const empties = [];
+            for (let i = 0; i < size*size; i++) if (!board[Math.floor(i/size)][i%size]) empties.push(i);
+            if (empties.length > 0) { bombCell = empties[Math.floor(Math.random() * empties.length)]; bombCountdown = 3; showToast('💣 قنبلة! 3 حركات'); }
+        }
+    }
+    if (chaosMode === 'rain' && Math.random() < 0.3) createRainDrop();
+}
+
+function createRainDrop() {
+    const drop = document.createElement('div');
+    drop.className = 'rain-drop';
+    drop.textContent = Math.random() > 0.5 ? '❌' : '⭕';
+    drop.style.left = Math.random() * 100 + 'vw';
+    drop.style.animationDuration = (2 + Math.random() * 2) + 's';
+    document.body.appendChild(drop);
+    setTimeout(() => drop.remove(), 4500);
+}
+
+function startTimer() {
+    if (chaosMode !== 'speed' || !gameActive) return;
+    stopTimer(); timeLeft = MAX_TIME; timerBar.style.width = '100%'; timerBar.style.display = 'block';
+    timerInterval = setInterval(() => {
+        timeLeft -= 0.1; timerBar.style.width = (timeLeft / MAX_TIME * 100) + '%';
+        if (timeLeft <= 0) {
+            stopTimer();
+            if (gameActive) {
+                showToast('⏱️ انتهى الوقت!');
+                currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+                updateStatus();
+                if (gameMode === 'pvc' && currentPlayer !== humanPlayer) {
+                    isComputerThinking = true;
+                    setTimeout(() => { isComputerThinking = false; computerMove(); }, 400);
+                }
+                startTimer();
+            }
+        }
+    }, 100);
+}
+function stopTimer() { if (timerInterval) { clearInterval(timerInterval); timerInterval = null; } timerBar.style.width = '0%'; }
+
+function getEmpty(b) {
+    const bb = b || board;
+    const arr = [];
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (bb[r][c] === '' && !frozenCells.has(getIndex(r,c)) && bombCell !== getIndex(r,c)) arr.push({ r, c });
+    return arr;
+}
+
+function minimax(b, depth, isMax, ai, human) {
+    const res = checkState(b);
+    if (res) { if (res.winner === ai) return 10 - depth; if (res.winner === human) return depth - 10; return 0; }
+    const empties = getEmpty(b);
+    if (size >= 4 && depth >= 3) return 0;
+    if (isMax) {
+        let best = -Infinity;
+        for (let { r, c } of empties) { b[r][c] = ai; best = Math.max(best, minimax(b, depth+1, false, ai, human)); b[r][c] = ''; }
+        return best;
+    } else {
+        let best = Infinity;
+        for (let { r, c } of empties) { b[r][c] = human; best = Math.min(best, minimax(b, depth+1, true, ai, human)); b[r][c] = ''; }
+        return best;
+    }
+}
+
+function findWinning(player, b) {
+    const bb = b || board;
+    for (let pattern of winPatterns) {
+        const vals = pattern.map(idx => bb[Math.floor(idx/size)][idx%size]);
+        if (vals.filter(v => v === player).length === size - 1 && vals.filter(v => v === '').length === 1) {
+            const idx = vals.indexOf(''); const t = pattern[idx];
+            return { r: Math.floor(t/size), c: t%size };
+        }
+    }
+    return null;
+}
+
+function bestMoveHard(ai, human) {
+    let bestScore = -Infinity, move = null;
+    for (let { r, c } of getEmpty()) {
+        board[r][c] = ai; const score = minimax(board, 0, false, ai, human); board[r][c] = '';
+        if (score > bestScore) { bestScore = score; move = { r, c }; }
+    }
+    return move;
+}
+
+function bestMoveMedium(ai, human) {
+    let m = findWinning(ai); if (m) return m;
+    m = findWinning(human); if (m) return m;
+    const center = Math.floor(size/2);
+    if (board[center][center] === '') return { r: center, c: center };
+    const empties = getEmpty();
+    return empties[Math.floor(Math.random() * empties.length)];
+}
+
+function computerMove() {
+    if (!gameActive || currentPlayer === humanPlayer) return;
+    const ai = currentPlayer; let move = null;
+    if (difficulty === 'easy') { const e = getEmpty(); if (!e.length) return; move = e[Math.floor(Math.random() * e.length)]; }
+    else if (difficulty === 'medium') move = bestMoveMedium(ai, humanPlayer);
+    else move = bestMoveHard(ai, humanPlayer);
+    if (move) { sounds.click(); makeMove(move.r, move.c); }
+}
+
+function handleClick(idx) {
+    if (!gameActive || isComputerThinking) return;
+    const r = Math.floor(idx/size), c = idx%size;
+    if (board[r][c] !== '') return;
+    if (frozenCells.has(idx)) { sounds.error(); showToast('🧊 متجمدة!'); return; }
+    if (bombCell === idx) { sounds.error(); showToast('💣 لا يمكن!'); return; }
+    if (gameMode === 'online') {
+        if (!connected) { showToast('اتصل بغرفة أولاً'); return; }
+        if (currentPlayer !== myOnlineSymbol) { showToast('ليس دورك!'); sounds.error(); return; }
+    } else if (gameMode === 'pvc') {
+        if (currentPlayer !== humanPlayer) return;
+    }
+    sounds.click();
+    const moved = makeMove(r, c);
+    if (moved && gameMode === 'pvc' && gameActive && currentPlayer !== humanPlayer) {
+        isComputerThinking = true; updateStatus();
+        setTimeout(() => { isComputerThinking = false; computerMove(); }, 450);
+    }
+}
+
+function showHint() {
+    if (!gameActive || gameMode === 'online') return;
+    const ai = currentPlayer; let best = null, bestScore = -Infinity;
+    const opp = ai === 'X' ? 'O' : 'X';
+    for (let { r, c } of getEmpty()) {
+        board[r][c] = ai; const score = minimax(board, 0, false, ai, opp); board[r][c] = '';
+        if (score > bestScore) { bestScore = score; best = { r, c }; }
+    }
+    if (best) {
+        const idx = getIndex(best.r, best.c);
+        const cells = boardEl.querySelectorAll('.cell');
+        cells[idx].classList.add('hint-glow');
+        setTimeout(() => cells[idx].classList.remove('hint-glow'), 2000);
+        showToast('🔮 الحركة المقترحة'); sounds.hint(); unlockAchievement('hint_used');
+    } else showToast('🤔 لا حركة');
+}
+
+function undo() {
+    if (!moveHistory.length || gameMode === 'online') return;
+    let steps = 1;
+    if (gameMode === 'pvc') { steps = 2; if (moveHistory[moveHistory.length-1].player !== humanPlayer) steps = 1; if (moveHistory.length - steps < 0) steps = 1; }
+    for (let i = 0; i < steps && moveHistory.length; i++) {
+        const m = moveHistory.pop(); board[m.row][m.col] = ''; redoStack.push(m);
+    }
+    gameActive = true; winnerInfo = null;
+    currentPlayer = moveHistory.length % 2 === 0 ? 'X' : 'O';
+    frozenCells.clear(); bombCell = null;
+    sounds.click(); renderBoard(); updateStatus(); updateUndoRedo(); stopTimer();
+    if (chaosMode === 'speed') startTimer();
+}
+
+function redo() {
+    if (!redoStack.length || gameMode === 'online') return;
+    let steps = 1;
+    if (gameMode === 'pvc') steps = Math.min(2, redoStack.length);
+    for (let i = 0; i < steps && redoStack.length; i++) {
+        const m = redoStack.pop();
+        if (board[m.row][m.col] === '') { board[m.row][m.col] = m.player; moveHistory.push(m); }
+    }
+    const res = checkState();
+    if (res) { winnerInfo = res; gameActive = false; endGame(); }
+    else currentPlayer = moveHistory.length % 2 === 0 ? 'X' : 'O';
+    sounds.click(); renderBoard(); updateStatus(); updateUndoRedo();
+}
+
+function resetGame(keepScores = true) {
+    buildBoard();
+    currentPlayer = 'X'; gameActive = true; winnerInfo = null;
+    moveHistory = []; redoStack = []; moveCount = 0;
+    frozenCells.clear(); bombCell = null; bombCountdown = 0;
+    isComputerThinking = false; flipState = false;
+    boardWrap.classList.remove('flip');
+    stopTimer(); stopMusic();
+    if (musicEnabled) { initAudio(); startMusic(); }
+    if (!keepScores) {
+        scores = { X: 0, O: 0, draw: 0 };
+        stats = { streak: 0, bestStreak: 0, totalGames: 0, totalMoves: 0 };
+        coins = 100; matchHistory = []; renderHistory(); save();
+    }
+    currentBet = 0;
+    renderBoard(); updateStats(); updateStatus(); updateUndoRedo();
+    if (chaosMode === 'speed') startTimer();
+    if (gameMode === 'pvc' && humanPlayer === 'O') {
+        isComputerThinking = true; updateStatus();
+        setTimeout(() => { isComputerThinking = false; computerMove(); }, 500);
+    }
+    if (gameMode === 'online' && connected && isOnlineHost && conn && conn.open) {
+        conn.send({ type: 'start', boardSize: size, chaos: chaosMode });
+    }
+}
+
+function exportImage() {
+    const ctx = exportCanvas.getContext('2d');
+    const W = exportCanvas.width, H = exportCanvas.height;
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#1b2a32'); grad.addColorStop(1, '#0f1a1f');
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#c2e5f2'; ctx.font = 'bold 30px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('⭕ TIC TAC TOE', W/2, 55);
+    ctx.font = 'bold 20px Segoe UI, sans-serif';
+    ctx.fillText(`X: ${scores.X}  |  🤝: ${scores.draw}  |  O: ${scores.O}`, W/2, 100);
+    let st = '';
+    if (!gameActive && winnerInfo) st = winnerInfo.winner === 'draw' ? '🤝 تعادل!' : `🏆 ${winnerInfo.winner} فاز!`;
+    else st = `دور ${currentPlayer}`;
+    ctx.font = '17px Segoe UI, sans-serif'; ctx.fillStyle = '#ffd966';
+    ctx.fillText(st, W/2, 135);
+    const pad = 40, boardW = W - pad*2, cellSize = boardW / size, gap = 6, startY = 170;
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+        const x = pad + c * cellSize + gap/2, y = startY + r * cellSize + gap/2, s = cellSize - gap;
+        ctx.fillStyle = '#0d1f26'; ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x, y, s, s, 12); else ctx.rect(x, y, s, s);
+        ctx.fill(); ctx.strokeStyle = '#2d5461'; ctx.lineWidth = 2; ctx.stroke();
+        const val = board[r][c];
+        if (val) {
+            ctx.fillStyle = val === 'X' ? '#ff6b6b' : '#4dd0e1';
+            ctx.font = `bold ${Math.floor(s*0.6)}px Segoe UI, sans-serif`;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(val, x + s/2, y + s/2 + 5);
+        }
+    }
+    ctx.fillStyle = '#5d8a9a'; ctx.font = '13px Segoe UI, sans-serif'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText('Ultimate Edition · Tic Tac Toe', W/2, H - 25);
+    const link = document.createElement('a');
+    link.download = 'tictactoe-' + Date.now() + '.png';
+    link.href = exportCanvas.toDataURL('image/png'); link.click();
+    showToast('🖼️ تم الحفظ!'); sounds.click();
+}
+
+function shareResult() {
+    let txt = '⭕ Tic Tac Toe · Ultimate\n';
+    txt += `اللوحة: ${size}×${size}\n`;
+    txt += `X: ${scores.X} | 🤝: ${scores.draw} | O: ${scores.O}\n`;
+    txt += `🔥 أفضل سلسلة: ${stats.bestStreak}\n`;
+    txt += `💰 العملات: ${coins}\n`;
+    txt += `🏆 الإنجازات: ${achievements.filter(a => a.unlocked).length}/${achievements.length}\n`;
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(txt).then(() => { showToast('📋 تم النسخ!'); sounds.click(); }).catch(() => showToast('❌ فشل'));
+    }
+}
+
+let replayMoves = [], replayIdx = 0, replayPlaying = false, replayTimer = null;
+
+function openReplay() {
+    replayMoves = moveHistory.slice();
+    if (replayMoves.length === 0) { showToast('لا حركات بعد'); return; }
+    replayIdx = 0; $('replayPanel').classList.add('show'); renderReplay();
+}
+
+function renderReplay() {
+    const grid = $('replayBoard');
+    grid.className = 'replay-board';
+    grid.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+    grid.innerHTML = '';
+    const tempBoard = [];
+    for (let r = 0; r < size; r++) { const row = []; for (let c = 0; c < size; c++) row.push(''); tempBoard.push(row); }
+    for (let i = 0; i < replayIdx; i++) { const m = replayMoves[i]; tempBoard[m.row][m.col] = m.player; }
+    for (let i = 0; i < size*size; i++) {
+        const r = Math.floor(i/size), c = i%size;
+        const cell = document.createElement('div'); cell.className = 'replay-cell';
+        if (tempBoard[r][c] === 'X') { cell.classList.add('x'); cell.textContent = 'X'; }
+        if (tempBoard[r][c] === 'O') { cell.classList.add('o'); cell.textContent = 'O'; }
+        grid.appendChild(cell);
+    }
+    $('replayInfo').textContent = `الحركة ${replayIdx} / ${replayMoves.length}`;
+}
+
+function replayPrev() { if (replayIdx > 0) { replayIdx--; renderReplay(); } }
+function replayNext() { if (replayIdx < replayMoves.length) { replayIdx++; renderReplay(); } }
+function replayPlay() {
+    if (replayPlaying) { clearInterval(replayTimer); replayPlaying = false; $('replayPlay').textContent = '▶'; return; }
+    if (replayIdx >= replayMoves.length) replayIdx = 0;
+    replayPlaying = true; $('replayPlay').textContent = '⏸';
+    replayTimer = setInterval(() => {
+        if (replayIdx >= replayMoves.length) { clearInterval(replayTimer); replayPlaying = false; $('replayPlay').textContent = '▶'; return; }
+        replayIdx++; renderReplay();
+    }, 600);
+}
+
+const puzzles = [
+    { title: '🧩 لغز 1: الفوز', desc: 'أنت X. ضع X لتفوز', board: ['X','O','','X','O','','','',''], solution: 6, player: 'X' },
+    { title: '🧩 لغز 2: الحجب', desc: 'أنت X. امنع O', board: ['O','O','','','X','','X','',''], solution: 2, player: 'X' },
+    { title: '🧩 لغز 3: الزاوية', desc: 'أنت X. حركة حاسمة', board: ['X','O','X','O','','','','',''], solution: 8, player: 'X' },
+    { title: '🧩 لغز 4: مزدوج', desc: 'أنت X. اربح', board: ['X','','O','','X','O','','',''], solution: 8, player: 'X' }
+];
+let currentPuzzle = 0;
+
+function openPuzzle(idx) {
+    if (typeof idx === 'number') currentPuzzle = idx;
+    const p = puzzles[currentPuzzle];
+    $('puzzleTitle').textContent = p.title;
+    $('puzzleDesc').textContent = p.desc;
+    const grid = $('puzzleGrid'); grid.innerHTML = '';
+    p.board.forEach((val, i) => {
+        const cell = document.createElement('div'); cell.className = 'puzzle-cell';
+        if (val === 'X') { cell.classList.add('x'); cell.textContent = 'X'; }
+        else if (val === 'O') { cell.classList.add('o'); cell.textContent = 'O'; }
+        else {
+            cell.classList.add('empty');
+            cell.onclick = () => {
+                if (i === p.solution) {
+                    cell.textContent = p.player;
+                    cell.classList.add(p.player === 'X' ? 'x' : 'o', 'selected');
+                    cell.classList.remove('empty');
+                    $('puzzleStatus').textContent = '✅ صحيح!'; $('puzzleStatus').style.color = '#4caf50';
+                    sounds.win(); puzzlesSolved++;
+                    if (puzzlesSolved >= 3) unlockAchievement('puzzle_solver');
+                    coins += 10; updateStats(); save();
+                } else {
+                    $('puzzleStatus').textContent = '❌ خطأ'; $('puzzleStatus').style.color = '#ff6b6b'; sounds.error();
+                }
+            };
+        }
+        grid.appendChild(cell);
+    });
+    $('puzzleStatus').textContent = 'اختر خلية'; $('puzzleStatus').style.color = '';
+    $('puzzlePanel').classList.add('show');
+}
+
+function startDailyChallenge() {
+    const today = new Date();
+    const seed = today.getFullYear()*10000 + (today.getMonth()+1)*100 + today.getDate();
+    const modes = ['none','fog','ice','bomb','flip','rainbow','speed'];
+    const dailyMode = modes[seed % modes.length];
+    gameMode = 'pvc'; difficulty = 'medium'; humanPlayer = 'X'; chaosMode = dailyMode;
+    chaosSelect.value = dailyMode;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelector('[data-tab="daily"]').classList.add('active');
+    resetGame(true);
+    showToast(`📅 تحدي اليوم: ${chaosSelect.options[chaosSelect.selectedIndex].text}`, 3000);
+}
+
+// ========== أونلاين ==========
+function setConnStatus(text, type) {
+    const el = $('connectionStatus');
+    el.textContent = text;
+    el.className = 'connection-status show ' + (type || 'connecting');
+}
+function hideConnStatus() { $('connectionStatus').classList.remove('show'); }
+
+function generateQR(shareUrl) {
+    const qrContainer = $('qrContainer');
+    qrContainer.innerHTML = '';
+    try {
+        if (typeof QRCode === 'undefined') throw new Error('QRCode not loaded');
+        new QRCode(qrContainer, {
+            text: shareUrl,
+            width: 140, height: 140,
+            colorDark: '#000000', colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+        });
+        console.log('✅ QR generated');
+    } catch (err) {
+        console.warn('⚠️ QR failed:', err);
+        // fallback: use external API
+        try {
+            const apiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(shareUrl)}`;
+            qrContainer.innerHTML = `<img src="${apiUrl}" alt="QR" style="border-radius:0.5rem; background:white; padding:4px;" crossorigin="anonymous" />`;
+            console.log('✅ QR via API');
+        } catch(e2) {
+            qrContainer.innerHTML = '<div style="padding:0.4rem; font-size:0.7rem; color:#ff6b6b; background:rgba(255,107,107,0.1); border-radius:0.5rem;">⚠️ تعذر توليد QR</div>';
+        }
+    }
+}
+
+function initAsHost() {
+    $('createRoomBtn').disabled = true;
+    $('joinRoomBtn').disabled = true;
+    roomCode = genRoomCode();
+    setConnStatus('⏳ جاري إنشاء الغرفة...', 'connecting');
+    const peerId = 'ttt-ultimate-' + roomCode;
+    peer = new Peer(peerId, { debug: 1 });
+
+    peer.on('open', (id) => {
+        isOnlineHost = true;
+        myOnlineSymbol = 'X';
+        $('roomCode').textContent = roomCode;
+        $('roomCodeBox').classList.add('show');
+        setConnStatus('✅ الغرفة جاهزة! شارك الكود', 'connected');
+        leaveBtn.style.display = 'block';
+        chatPanel.classList.add('show');
+        updateStatus();
+
+        // QR
+        const shareUrl = window.location.href.split('?')[0] + '?room=' + roomCode;
+        $('qrUrl').textContent = shareUrl;
+        generateQR(shareUrl);
+    });
+
+    peer.on('connection', (connection) => {
+        if (conn && conn.open) { connection.close(); return; }
+        conn = connection;
+        setupConnection();
+    });
+
+    peer.on('error', (err) => {
+        if (err.type === 'unavailable-id') {
+            setConnStatus('❌ الكود مستخدم، إعادة...', 'error');
+            if (peer) peer.destroy();
+            setTimeout(initAsHost, 500);
+        } else {
+            setConnStatus('❌ خطأ: ' + err.type, 'error');
+            $('createRoomBtn').disabled = false;
+            $('joinRoomBtn').disabled = false;
+        }
+    });
+}
+
+function initAsGuest(code) {
+    code = code.trim().toUpperCase();
+    if (code.length !== 6) { setConnStatus('❌ الكود 6 أحرف', 'error'); return; }
+    $('createRoomBtn').disabled = true;
+    $('joinRoomBtn').disabled = true;
+    setConnStatus('⏳ جاري الاتصال...', 'connecting');
+    peer = new Peer({ debug: 1 });
+    peer.on('open', () => {
+        const peerId = 'ttt-ultimate-' + code;
+        conn = peer.connect(peerId, { reliable: true });
+        conn.on('open', () => {
+            isOnlineHost = false;
+            myOnlineSymbol = 'O';
+            roomCode = code;
+            setupConnection();
+        });
+    });
+    peer.on('error', (err) => {
+        if (err.type === 'peer-unavailable') setConnStatus('❌ لم يتم العثور على الغرفة', 'error');
+        else setConnStatus('❌ خطأ: ' + err.type, 'error');
+        $('createRoomBtn').disabled = false;
+        $('joinRoomBtn').disabled = false;
+    });
+}
+
+function setupConnection() {
+    connected = true;
+    setConnStatus('✅ متصل! ابدأ اللعب', 'connected');
+    leaveBtn.style.display = 'block';
+    $('createRoomBtn').disabled = true;
+    $('joinRoomBtn').disabled = true;
+    $('joinInputGroup').classList.remove('show');
+    chatPanel.classList.add('show');
+    addChatMsg('system', 'متصل!');
+    if (isOnlineHost) {
+        resetGame();
+        setTimeout(() => { if (conn && conn.open) conn.send({ type: 'start', boardSize: size, chaos: chaosMode }); }, 100);
+    }
+    conn.on('data', (data) => handleRemoteData(data));
+    conn.on('close', () => {
+        setConnStatus('⚠️ غادر الخصم', 'error');
+        connected = false; gameActive = false;
+        showToast('👋 غادر الخصم');
+        updateStatus();
+    });
+    if (!isOnlineHost) myOnlineSymbol = 'O';
+    updateStatus();
+}
+
+function handleRemoteData(data) {
+    if (!data || !data.type) return;
+    switch (data.type) {
+        case 'start':
+            if (!isOnlineHost) {
+                myOnlineSymbol = 'O';
+                size = data.boardSize || 3;
+                chaosMode = data.chaos || 'none';
+                boardSizeSelect.value = size;
+                chaosSelect.value = chaosMode;
+                resetGame();
+                showToast('🎮 بدأت اللعبة!');
+            }
+            break;
+        case 'move':
+            board = data.board;
+            currentPlayer = data.currentPlayer;
+            winnerInfo = data.winnerInfo;
+            gameActive = data.gameActive;
+            moveCount = data.moveCount || 0;
+            frozenCells = new Set(data.frozenCells || []);
+            bombCell = data.bombCell;
+            bombCountdown = data.bombCountdown || 0;
+            moveHistory.push({ row: data.r, col: data.c, player: data.player });
+            renderBoard(getIndex(data.r, data.c));
+            updateStatus();
+            if (!gameActive) endGame();
+            break;
+        case 'reset':
+            resetGame();
+            showToast('🔄 لعبة جديدة');
+            break;
+        case 'chat':
+            addChatMsg('them', data.text);
+            sounds.chat();
+            chatCount++;
+            if (chatCount >= 10) unlockAchievement('chatty');
+            break;
+    }
+}
+
+function leaveRoom() {
+    if (conn) { try { conn.close(); } catch(e){} conn = null; }
+    if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
+    connected = false; myOnlineSymbol = null; isOnlineHost = false; roomCode = '';
+    gameActive = true; winnerInfo = null; board = []; currentPlayer = 'X';
+    $('roomCodeBox').classList.remove('show');
+    leaveBtn.style.display = 'none';
+    $('createRoomBtn').disabled = false;
+    $('joinRoomBtn').disabled = false;
+    $('joinInputGroup').classList.remove('show');
+    hideConnStatus();
+    chatPanel.classList.remove('show');
+    chatMessages.innerHTML = '';
+    buildBoard(); renderBoard(); updateStatus();
+    showToast('🚪 غادرت');
+}
+
+function addChatMsg(who, text) {
+    const div = document.createElement('div');
+    div.className = 'chat-msg ' + who;
+    const nameMap = { me: 'أنت', them: 'الخصم', system: '📢' };
+    if (who !== 'system') {
+        div.innerHTML = `<div class="name">${nameMap[who]}</div>${escapeHtml(text)}`;
+    } else {
+        div.textContent = text;
+    }
+    chatMessages.appendChild(div);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function sendChat() {
+    const text = chatInput.value.trim();
+    if (!text || !connected || !conn || !conn.open) return;
+    conn.send({ type: 'chat', text });
+    addChatMsg('me', text);
+    chatInput.value = '';
+    sounds.chat();
+    chatCount++;
+    if (chatCount >= 10) unlockAchievement('chatty');
+}
+
+// ========== ربط الأحداث ==========
+boardEl.addEventListener('click', e => {
+    const cell = e.target.closest('.cell');
+    if (!cell) return;
+    handleClick(parseInt(cell.getAttribute('data-index'), 10));
+});
+boardEl.addEventListener('keydown', e => {
+    if (e.target.classList.contains('cell') && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        handleClick(parseInt(e.target.getAttribute('data-index'), 10));
+    }
+});
+
+resetBtn.onclick = () => { sounds.click(); resetGame(); showToast('🔄 جديد'); };
+undoBtn.onclick = undo;
+redoBtn.onclick = redo;
+hintBtn.onclick = showHint;
+replayBtn.onclick = openReplay;
+exportBtn.onclick = exportImage;
+leaveBtn.onclick = () => { if (confirm('مغادرة الغرفة؟')) leaveRoom(); };
+
+document.querySelectorAll('.tab').forEach(tab => {
+    tab.onclick = () => {
+        const mode = tab.getAttribute('data-tab');
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        if (mode === 'puzzle') { openPuzzle(0); return; }
+        if (mode === 'daily') { startDailyChallenge(); return; }
+        if (mode === 'online') {
+            if (connected) { gameMode = 'online'; resetGame(); return; }
+            onlinePanel.classList.add('show');
+            gameMode = 'online';
+            chatPanel.classList.toggle('show', connected);
+            difficultyRow.style.display = 'none';
+            resetGame();
+            return;
+        }
+        onlinePanel.classList.remove('show');
+        chatPanel.classList.remove('show');
+        gameMode = mode;
+        difficultyRow.style.display = mode === 'pvc' ? 'flex' : 'none';
+        resetGame();
+        sounds.click();
+    };
+});
+
+difficultySelect.onchange = e => { difficulty = e.target.value; };
+boardSizeSelect.onchange = e => {
+    size = parseInt(e.target.value, 10);
+    if (gameMode === 'online' && connected) { showToast('لا يمكن تغيير الحجم أونلاين'); boardSizeSelect.value = size; return; }
+    resetGame();
+};
+chaosSelect.onchange = e => {
+    chaosMode = e.target.value;
+    if (gameMode === 'online' && connected) { showToast('لا يمكن تغيير الوضع أونلاين'); chaosSelect.value = 'none'; chaosMode = 'none'; return; }
+    resetGame();
+    if (chaosMode !== 'none') showToast(`🎮 ${e.target.options[e.target.selectedIndex].text}`);
+};
+
+soundToggleEl.onclick = () => {
+    soundEnabled = !soundEnabled;
+    soundToggleEl.classList.toggle('on', soundEnabled);
+    if (soundEnabled) { initAudio(); sounds.click(); }
+    showToast(soundEnabled ? '🔊 مفعل' : '🔇 مغلق', 1200);
+};
+
+musicToggleEl.onclick = () => {
+    musicEnabled = !musicEnabled;
+    musicToggleEl.classList.toggle('on', musicEnabled);
+    initAudio();
+    if (musicEnabled) { startMusic(); showToast('🎵 موسيقى'); }
+    else { stopMusic(); showToast('🔇 موسيقى'); }
+};
+
+themeSelect.onchange = e => {
+    const t = e.target.value;
+    document.body.className = document.body.classList.contains('light') ? 'light' : '';
+    if (t !== 'classic') document.body.classList.add('theme-' + t);
+};
+themeToggleBtn.onclick = () => {
+    const isLight = document.body.classList.toggle('light');
+    themeToggleBtn.textContent = isLight ? '☀️' : '🌙';
+    sounds.click();
+};
+
+shareBtn.onclick = shareResult;
+betButton.onclick = () => {
+    if (currentBet > 0) { showToast('لديك رهان نشط!'); return; }
+    $('betPanel').classList.add('show');
+    $('betBalance').textContent = coins;
+    $('betStatus').textContent = 'اختر مبلغ';
+    document.querySelectorAll('.bet-option').forEach(o => o.classList.remove('selected'));
+};
+document.querySelectorAll('.bet-option').forEach(opt => {
+    opt.onclick = () => {
+        document.querySelectorAll('.bet-option').forEach(o => o.classList.remove('selected'));
+        opt.classList.add('selected');
+        const amt = parseInt(opt.getAttribute('data-bet'), 10);
+        if (amt > coins) { $('betStatus').textContent = '❌ رصيد غير كاف'; $('betStatus').style.color = '#ff6b6b'; }
+        else { $('betStatus').textContent = `سأراهن بـ ${amt} 💰`; $('betStatus').style.color = ''; }
+    };
+});
+$('confirmBet').onclick = () => {
+    const sel = document.querySelector('.bet-option.selected');
+    if (!sel) { showToast('اختر مبلغ'); return; }
+    const amt = parseInt(sel.getAttribute('data-bet'), 10);
+    if (amt > coins) { showToast('❌ رصيد غير كاف'); return; }
+    coins -= amt; currentBet = amt; updateStats(); save();
+    $('betPanel').classList.remove('show');
+    sounds.coin(); showToast(`💰 راهنت بـ ${amt}! اربح ${amt*2}`);
+};
+
+achievementsBtn.onclick = () => achievementsPanel.classList.add('open');
+$('closeAchievements').onclick = () => achievementsPanel.classList.remove('open');
+historyBtn.onclick = () => { renderHistory(); historyPanel.classList.add('open'); };
+$('closeHistory').onclick = () => historyPanel.classList.remove('open');
+
+$('replayPrev').onclick = replayPrev;
+$('replayNext').onclick = replayNext;
+$('replayPlay').onclick = replayPlay;
+$('closeReplay').onclick = () => { $('replayPanel').classList.remove('show'); clearInterval(replayTimer); replayPlaying = false; };
+
+$('closePuzzle').onclick = () => $('puzzlePanel').classList.remove('show');
+$('puzzleReset').onclick = () => openPuzzle(currentPuzzle);
+$('puzzleNext').onclick = () => { currentPuzzle = (currentPuzzle + 1) % puzzles.length; openPuzzle(currentPuzzle); };
+
+$('createRoomBtn').onclick = () => { leaveRoom(); setTimeout(initAsHost, 100); };
+$('joinRoomBtn').onclick = () => {
+    $('joinInputGroup').classList.toggle('show');
+    if ($('joinInputGroup').classList.contains('show')) $('joinCodeInput').focus();
+};
+$('connectBtn').onclick = () => {
+    const code = $('joinCodeInput').value.trim().toUpperCase();
+    if (code.length !== 6) { setConnStatus('❌ 6 أحرف', 'error'); return; }
+    leaveRoom();
+    setTimeout(() => initAsGuest(code), 100);
+};
+$('joinCodeInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') $('connectBtn').click();
+    if (e.key.length === 1) e.target.value = e.target.value.toUpperCase();
+});
+$('copyCodeBtn').onclick = () => {
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(roomCode).then(() => showToast('📋 تم النسخ!')).catch(() => showToast('❌ فشل'));
+    }
+};
+$('copyLinkBtn').onclick = () => {
+    const url = window.location.href.split('?')[0] + '?room=' + roomCode;
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(() => showToast('🔗 تم نسخ الرابط!')).catch(() => showToast('❌ فشل'));
+    }
+};
+$('downloadQrBtn').onclick = () => {
+    const canvas = $('qrContainer').querySelector('canvas');
+    const img = $('qrContainer').querySelector('img');
+    let dataUrl = null;
+    if (canvas) dataUrl = canvas.toDataURL('image/png');
+    else if (img && img.src) dataUrl = img.src;
+    if (!dataUrl) { showToast('⚠️ لا يوجد QR'); return; }
+    const link = document.createElement('a');
+    link.download = 'room-' + roomCode + '.png';
+    link.href = dataUrl;
+    link.click();
+    showToast('💾 تم التحميل!');
+    sounds.click();
+};
+
+chatInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(); });
+$('chatSendBtn').onclick = sendChat;
+
+window.addEventListener('beforeunload', e => {
+    if (connected) { e.preventDefault(); e.returnValue = ''; }
+});
+
+document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
+    const k = e.key.toLowerCase();
+    if (k === 'r') resetBtn.click();
+    else if (k === 'z' && !undoBtn.disabled) undo();
+    else if (k === 'y' && !redoBtn.disabled) redo();
+    else if (k === 'h' && !hintBtn.disabled) showHint();
+    else if (k === 'e') exportImage();
+    else if (k === 'v') openReplay();
+});
+
+// ========== التهيئة ==========
+load();
+renderAchievements();
+renderHistory();
+buildBoard();
+updateStats();
+renderBoard();
+updateStatus();
+updateUndoRedo();
+
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.get('room')) {
+    document.querySelector('[data-tab="online"]').click();
+    setTimeout(() => {
+        $('joinInputGroup').classList.add('show');
+        $('joinCodeInput').value = urlParams.get('room').toUpperCase();
+    }, 300);
+}
+
+document.addEventListener('click', () => { initAudio(); }, { once: true });
+
+})();
+</script>
+</body>
+</html>
